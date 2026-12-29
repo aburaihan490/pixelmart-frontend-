@@ -36,8 +36,10 @@ export default function BuyerDownloadsPage() {
 
     const download = async (itemId: string) => {
         try {
-            const token = (await import('@/lib/api')).getCachedToken();
-            const res = await fetch(`/api/downloads/${itemId}`, {
+            const { getBackendToken } = await import('@/lib/api');
+            const { API_BASE_URL } = await import('@/lib/constants');
+            const token = await getBackendToken();
+            const res = await fetch(`${API_BASE_URL}/downloads/${itemId}`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
             });
             if (!res.ok) throw new Error('Download is not available for this item');
