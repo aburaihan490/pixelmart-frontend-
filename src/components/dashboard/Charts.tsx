@@ -47,7 +47,7 @@ export function RevenueAreaChart({
                     <YAxis tick={{ fontSize: 11, fill: '#5b6472' }} axisLine={false} tickLine={false} />
                     <Tooltip
                         contentStyle={{ borderRadius: 12, border: '1px solid #e4e2da', fontSize: 12 }}
-                        formatter={(value: number) => [`৳${Number(value).toLocaleString()}`, label]}
+                        formatter={(value) => [`৳${Number(value).toLocaleString()}`, label]}
                     />
                     <Area
                         type="monotone"

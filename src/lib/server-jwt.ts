@@ -81,10 +81,10 @@ export const getAuthoritativeUser = async (sessionUser: {
     name?: string;
     email?: string;
     image?: string | null;
-    role?: string;
-    status?: string;
-    phone?: string;
-    bio?: string;
+    role?: string | null;
+    status?: string | null;
+    phone?: string | null;
+    bio?: string | null;
 }): Promise<BackendUser> => {
     const record = await findUserRecord(sessionUser.id);
     const role = (record?.role ?? sessionUser.role ?? 'buyer') as AppRole;

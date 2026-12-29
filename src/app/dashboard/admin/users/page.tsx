@@ -31,7 +31,7 @@ export default function AdminUsersPage() {
         setLoading(true);
         try {
             const data = await adminApi.users();
-            setUsers(unwrapList(data).items as AdminUserRow[]);
+            setUsers(unwrapList(data).items as unknown as AdminUserRow[]);
         } catch {
             setUsers([]);
         } finally {

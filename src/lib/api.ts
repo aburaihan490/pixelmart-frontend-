@@ -145,7 +145,7 @@ export async function apiRequest<T>(
 }
 
 export function unwrapList<T>(
-    data: T[] | Paginated<T> | undefined | null,
+    data: T[] | { items: T[]; meta?: Paginated<T>['meta'] } | undefined | null,
 ): { items: T[]; meta: Paginated<T>['meta'] } {
     if (Array.isArray(data)) {
         return {

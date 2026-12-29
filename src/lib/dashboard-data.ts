@@ -241,7 +241,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
         await Promise.allSettled([
             adminApi.users(),
             adminApi.products(),
-            adminApi.orders({ limit: 100 }),
+            orderApi.allOrders({ limit: 100 }),
             sellerApiApplications(),
         ]);
 
@@ -256,13 +256,14 @@ export async function getAdminOverview(): Promise<AdminOverview> {
             ? unwrapList(applicationsRes.value).items
             : [];
 
-    const paidOrders = orders.filter((o) =>
+    const paidOrders = orders as Order[];
+    const verified = paidOrders.filter((o) =>
         ['paid', 'completed', 'processing'].includes(String(o.status).toLowerCase()),
     );
-    const grossRevenue = paidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const grossRevenue = verified.reduce((sum, o) => sum + Number(o.total || 0), 0);
 
     const salesMap = new Map<string, { month: string; sales: number; revenue: number }>();
-    paidOrders.forEach((o) => {
+    verified.forEach((o) => {
         const month = new Date(o.createdAt).toLocaleDateString('en-US', {
             month: 'short',
             year: '2-digit',
@@ -274,8 +275,8 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     });
 
     const regMap = new Map<string, { month: string; users: number }>();
-    users.forEach((u) => {
-        const created = (u as { createdAt?: string }).createdAt;
+    (users as unknown as Array<{ createdAt?: string; role?: string }>).forEach((u) => {
+        const created = u.createdAt;
         if (!created) return;
         const month = new Date(created).toLocaleDateString('en-US', {
             month: 'short',
@@ -299,8 +300,8 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     return {
         totals: {
             users: users.length,
-            sellers: users.filter((u) => u.role === 'seller').length,
-            buyers: users.filter((u) => u.role === 'buyer').length,
+            sellers: (users as unknown as Array<{ role?: string }>).filter((u) => u.role === 'seller').length,
+            buyers: (users as unknown as Array<{ role?: string }>).filter((u) => u.role === 'buyer').length,
             products: products.length,
             pendingApprovals:
                 products.filter((p) => p.status === 'pending').length +
