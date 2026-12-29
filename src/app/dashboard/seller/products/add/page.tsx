@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { CloudUpload, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -33,9 +33,9 @@ export default function AddProductPage() {
         tags: '',
     });
 
-    useState(() => {
+    useEffect(() => {
         catalogApi.getCategories().then(setCategories).catch(() => setCategories([]));
-    });
+    }, []);
 
     const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
         setForm((prev) => ({ ...prev, [key]: value }));
