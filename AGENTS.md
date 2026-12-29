@@ -36,3 +36,27 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+# PixelMart — Client / Frontend Agent Instructions
+
+> **Scope: FRONTEND ONLY.** This directory (`/pixelmart/client`) is the Next.js App Router UI for **PixelMart**. Backend work belongs in `/pixelmart/server` (see `server/AGENTS.md`). The only server-side code here is Next.js route handlers required for Better Auth session/JWT issuance and server-rendered pages.
+
+## Stack & Structure
+
+- Next.js App Router + React + TypeScript + Tailwind CSS, Better Auth (MongoDB Adapter + `jwt()` plugin), Framer Motion, Sonner toasts, Recharts charts.
+- `src/app/` routes, `src/components/` reusable UI (`layout/`, `ui/`, `product/`, `home/`, `auth/`, `dashboard/`, `profile/`, `payment/`), `src/lib/` auth config, typed API client, and helpers.
+- Call the Express API using `NEXT_PUBLIC_API_URL` from env; never hardcode localhost or production URLs in components.
+- No hardcoded credentials or secrets; never commit `.env`.
+
+## Auth & Role Rules
+
+- Better Auth MongoDB Adapter issues the session cookie; `/api/backend-token` exchanges it for a backend-verifiable JWT containing `userId` and `role` signed with `JWT_SECRET`.
+- New users (email/password and Google) receive `buyer` by default; password requires uppercase + lowercase + at least 6 characters.
+- Exactly three roles: `buyer`, `seller`, `admin`. Private routes use `AuthGuard`, which waits for session restoration so reloads never bounce logged-in users to `/login`.
+- Do not implement email verification or forgot-password flows.
+
+## Design & Delivery
+
+- Consistent "Digital Atelier" theme, heading/button/card system, equal-height product grids, new X logo in footer, responsive public and dashboard shells, Framer Motion entrance/hover animations.
+- Loading (`loading.tsx`), error (`error.tsx`), `not-found.tsx`, and `unauthorized` pages must remain functional.
+- Verify `npm run lint`, `npm run build`, and clean route reloads before delivery.
