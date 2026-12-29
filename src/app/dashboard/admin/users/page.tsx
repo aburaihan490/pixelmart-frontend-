@@ -40,7 +40,7 @@ export default function AdminUsersPage() {
     }, []);
 
     useEffect(() => {
-        void load();
+        void Promise.resolve().then(load);
     }, [load]);
 
     const activeAdmins = users.filter((u) => u.role === 'admin' && u.status !== 'blocked');

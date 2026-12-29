@@ -33,7 +33,7 @@ export default function AdminProductsPage() {
     }, []);
 
     useEffect(() => {
-        void load();
+        void Promise.resolve().then(load);
         import('@/lib/api').then(({ catalogApi }) => catalogApi.getCategories().then(setCategories).catch(() => {}));
     }, [load]);
 

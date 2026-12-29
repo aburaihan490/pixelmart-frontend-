@@ -16,6 +16,7 @@ export default function BuyerPurchasesPage() {
 
     useEffect(() => {
         let active = true;
+        void Promise.resolve().then(async () => {
         setLoading(true);
         orderApi
             .myOrders({ page: meta.page, limit: 10 })
@@ -31,10 +32,10 @@ export default function BuyerPurchasesPage() {
             })
             .catch(() => active && setOrders([]))
             .finally(() => active && setLoading(false));
+        });
         return () => {
             active = false;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [meta.page]);
 
     return (

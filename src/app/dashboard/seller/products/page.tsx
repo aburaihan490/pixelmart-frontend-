@@ -14,7 +14,6 @@ import { formatDate, formatPrice, getPopulated } from '@/lib/utils';
 export default function SellerProductsPage() {
     const { user } = useAuth();
     const [products, setProducts] = useState<Product[]>([]);
-    const [categories, setCategories] = useState<Category[]>([]);
     const [statusFilter, setStatusFilter] = useState('');
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
@@ -45,8 +44,7 @@ export default function SellerProductsPage() {
     }, [user, page]);
 
     useEffect(() => {
-        void load();
-        import('@/lib/api').then(({ catalogApi }) => catalogApi.getCategories().then(setCategories).catch(() => {}));
+        void Promise.resolve().then(load);
     }, [load]);
 
     const openEdit = (product: Product) => {

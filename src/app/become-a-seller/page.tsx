@@ -15,7 +15,7 @@ import { dashboardPathFor, formatDate } from '@/lib/utils';
 function BecomeSellerContent() {
     const { user, refresh } = useAuth();
     const [application, setApplication] = useState<SellerApplication | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [form, setForm] = useState({
         shopName: '',
@@ -38,7 +38,7 @@ function BecomeSellerContent() {
     }, []);
 
     useEffect(() => {
-        void load();
+        void Promise.resolve().then(load);
     }, [load]);
 
     const submit = async (event: FormEvent) => {

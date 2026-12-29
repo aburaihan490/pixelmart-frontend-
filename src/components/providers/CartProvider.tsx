@@ -65,7 +65,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }, [isAuthenticated, user?.role]);
 
     useEffect(() => {
-        void refresh();
+        void Promise.resolve().then(refresh);
     }, [refresh]);
 
     const add = useCallback(

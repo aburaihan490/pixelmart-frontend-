@@ -17,7 +17,7 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useCart } from '@/components/providers/CartProvider';
-import { PageHeader, StarRating, StatusBadge } from '@/components/ui/Common';
+import { StarRating, StatusBadge } from '@/components/ui/Common';
 import { ReviewsSection } from './ReviewsSection';
 import { AiRecommendations } from './AiRecommendations';
 import type { Category, Product, SellerInfo } from '@/lib/types';

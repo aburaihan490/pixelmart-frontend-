@@ -33,7 +33,7 @@ export function ReviewsSection({ productId }: { productId: string }) {
     }, [productId]);
 
     useEffect(() => {
-        void load();
+        void Promise.resolve().then(load);
     }, [load]);
 
     const canReview = user?.role === 'buyer';

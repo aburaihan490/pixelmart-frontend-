@@ -41,7 +41,9 @@ export function ExploreCatalog() {
         maxPrice: params.maxPrice,
     });
     useEffect(() => {
-        setDraft({ q: params.q, minPrice: params.minPrice, maxPrice: params.maxPrice });
+        void Promise.resolve().then(() =>
+            setDraft({ q: params.q, minPrice: params.minPrice, maxPrice: params.maxPrice }),
+        );
     }, [params.q, params.minPrice, params.maxPrice]);
 
     useEffect(() => {
@@ -70,6 +72,7 @@ export function ExploreCatalog() {
 
     useEffect(() => {
         let active = true;
+        void Promise.resolve().then(async () => {
         setLoading(true);
         setError(null);
 
@@ -125,6 +128,7 @@ export function ExploreCatalog() {
                 if (active) setLoading(false);
             });
 
+        });
         return () => {
             active = false;
         };

@@ -84,14 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => {
             active = false;
         };
-    }, [session?.user?.id, isPending, loadBackendSession]);
-
-    // Re-validate once on mount so reloads on private routes never flake.
-    useEffect(() => {
-        if (isPending) return;
-        if (session?.user) void loadBackendSession();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [session?.user, isPending, loadBackendSession]);
 
     const logout = useCallback(async () => {
         try {

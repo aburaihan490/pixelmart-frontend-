@@ -48,6 +48,7 @@ export function PaymentResult({
     useEffect(() => {
         if (variant !== 'success' || !tranId) return;
         let active = true;
+        void Promise.resolve().then(async () => {
         setVerifying(true);
         paymentApi
             .validate(tranId)
@@ -62,6 +63,7 @@ export function PaymentResult({
             .finally(() => {
                 if (active) setVerifying(false);
             });
+        });
         return () => {
             active = false;
         };

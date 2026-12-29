@@ -29,7 +29,7 @@ export default function BuyerReviewsPage() {
     };
 
     useEffect(() => {
-        void load();
+        void Promise.resolve().then(load);
     }, []);
 
     const save = async () => {

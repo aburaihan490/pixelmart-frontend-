@@ -28,7 +28,7 @@ export default function AdminReviewsPage() {
     }, []);
 
     useEffect(() => {
-        void load();
+        void Promise.resolve().then(load);
     }, [load]);
 
     const remove = async () => {
