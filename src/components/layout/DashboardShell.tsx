@@ -10,25 +10,21 @@ import {
     CreditCard,
     Download,
     FilePlus2,
-    FolderOpen,
     Home,
     LayoutDashboard,
     LogOut,
     Menu,
     Package,
     ReceiptText,
-    ShieldCheck,
     ShoppingBag,
     Star,
     Store,
     UserCircle2,
     UserCog,
-    Users,
     X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/AuthProvider';
-import { Logo } from '@/components/ui/Brand';
 import { dashboardPathFor } from '@/lib/utils';
 import type { Role } from '@/lib/types';
 
