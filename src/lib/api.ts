@@ -1,8 +1,10 @@
 import { API_BASE_URL } from './constants';
+import { authClient } from './auth.client';
 import type {
     ApiEnvelope,
     Cart,
     Category,
+    CreateProductPayload,
     Order,
     Paginated,
     Payment,
@@ -100,7 +102,9 @@ export async function apiRequest<T>(
     options: RequestOptions = {},
 ): Promise<T> {
     const { auth = false, retry = true, body, headers, ...rest } = options;
-    const token = auth ? await getBackendToken() : null;
+    // Express `authenticate` verifies the Better Auth JWT via JWKS
+    // (`sub`, `role`, `status`), not the HS256 token from /api/backend-token.
+    const token = auth ? await getBetterAuthToken() : null;
 
     const response = await fetch(`${API_BASE_URL}${path}`, {
         ...rest,
@@ -115,8 +119,7 @@ export async function apiRequest<T>(
     });
 
     if (response.status === 401 && auth && retry) {
-        setBackendToken(null);
-        const newToken = await refreshBackendToken();
+        const newToken = await getBetterAuthToken();
         if (newToken) {
             return apiRequest<T>(path, { ...options, retry: false });
         }
@@ -144,13 +147,63 @@ export async function apiRequest<T>(
     return payload.data as T;
 }
 
+/**
+ * Gets the Better Auth JWT plugin token (EdDSA, `sub` + `role` claims).
+ * The Express API verifies it against `${BETTER_AUTH_URL}/api/auth/jwks`.
+ */
+export async function getBetterAuthToken(): Promise<string | null> {
+    const { data, error } = await authClient.token();
+    if (error || !data?.token) return null;
+    return data.token;
+}
+
+/** Uploads a private product asset and returns the storage key to save with the product. */
+export async function uploadProductFile(
+    file: File,
+): Promise<{ fileKey: string; fileSize: number; fileType: string }> {
+    const token = await getBetterAuthToken();
+    const response = await fetch(
+        `${API_BASE_URL}/products/upload?fileName=${encodeURIComponent(file.name)}`,
+        {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': file.type || 'application/octet-stream',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: file,
+            cache: 'no-store',
+        },
+    );
+
+    const payload = (await response.json().catch(() => null)) as ApiEnvelope<{
+        fileKey: string;
+        fileSize: number;
+        fileType: string;
+    }> | null;
+
+    if (!response.ok || payload?.success === false || !payload?.data?.fileKey) {
+        throw new ApiClientError(
+            payload?.message || `File upload failed (${response.status})`,
+            response.status,
+        );
+    }
+
+    return payload.data;
+}
+
 export function unwrapList<T>(
     data: T[] | { items: T[]; meta?: Paginated<T>['meta'] } | undefined | null,
 ): { items: T[]; meta: Paginated<T>['meta'] } {
     if (Array.isArray(data)) {
         return {
             items: data,
-            meta: { page: 1, limit: data.length, total: data.length, totalPages: 1 },
+            meta: {
+                page: 1,
+                limit: data.length,
+                total: data.length,
+                totalPages: 1,
+            },
         };
     }
     if (data && 'items' in data) {
@@ -205,7 +258,9 @@ export const catalogApi = {
             }>
         >('/sellers/featured'),
     getPublicReviews: (limit = 6) =>
-        apiRequest<Review[] | Paginated<Review>>(`/reviews${toQuery({ limit })}`),
+        apiRequest<Review[] | Paginated<Review>>(
+            `/reviews${toQuery({ limit })}`,
+        ),
     getRecommendations: (query: string) =>
         apiRequest<{
             recommendations?: Array<{
@@ -226,13 +281,22 @@ export const catalogApi = {
 /* ------------------------------- Auth/User -------------------------------- */
 
 export const userApi = {
-    getMe: () => apiRequest<{ _id?: string; id?: string } & Record<string, unknown>>('/users/me', { auth: true }),
+    getMe: () =>
+        apiRequest<{ _id?: string; id?: string } & Record<string, unknown>>(
+            '/users/me',
+            { auth: true },
+        ),
     updateMe: (body: {
         name?: string;
         phone?: string;
         bio?: string;
         image?: string;
-    }) => apiRequest<Record<string, unknown>>('/users/me', { method: 'PATCH', body, auth: true }),
+    }) =>
+        apiRequest<Record<string, unknown>>('/users/me', {
+            method: 'PATCH',
+            body,
+            auth: true,
+        }),
 };
 
 /* --------------------------------- Cart ----------------------------------- */
@@ -245,7 +309,10 @@ export const cartApi = {
         action: 'add' | 'update' | 'remove';
     }) => apiRequest<Cart>('/cart', { method: 'POST', body, auth: true }),
     remove: (productId: string) =>
-        apiRequest<Cart>(`/cart/${productId}`, { method: 'DELETE', auth: true }).catch(() =>
+        apiRequest<Cart>(`/cart/${productId}`, {
+            method: 'DELETE',
+            auth: true,
+        }).catch(() =>
             cartApi.modify({ product: productId, action: 'remove' }),
         ),
 };
@@ -260,19 +327,27 @@ export const orderApi = {
             { auth: true },
         ),
     allOrders: (query: Record<string, unknown> = {}) =>
-        apiRequest<Order[] | Paginated<Order>>(`/admin/orders${toQuery(query)}`, {
-            auth: true,
-        }),
+        apiRequest<Order[] | Paginated<Order>>(
+            `/admin/orders${toQuery(query)}`,
+            {
+                auth: true,
+            },
+        ),
     orderById: (id: string) =>
         apiRequest<Order>(`/orders/${id}`, { auth: true }),
 };
 
 export const paymentApi = {
     initiate: (orderId: string) =>
-        apiRequest<{ gatewayUrl?: string; redirectUrl?: string; tranId?: string }>(
-            '/payments/initiate',
-            { method: 'POST', body: { orderId }, auth: true },
-        ),
+        apiRequest<{
+            gatewayUrl?: string;
+            redirectUrl?: string;
+            tranId?: string;
+        }>('/payments/initiate', {
+            method: 'POST',
+            body: { orderId },
+            auth: true,
+        }),
     validate: (tranId: string) =>
         apiRequest<{
             status?: string;
@@ -302,7 +377,11 @@ export const reviewApi = {
     create: (body: { product: string; rating: number; comment: string }) =>
         apiRequest<Review>('/reviews', { method: 'POST', body, auth: true }),
     update: (id: string, body: { rating?: number; comment?: string }) =>
-        apiRequest<Review>(`/reviews/${id}`, { method: 'PATCH', body, auth: true }),
+        apiRequest<Review>(`/reviews/${id}`, {
+            method: 'PATCH',
+            body,
+            auth: true,
+        }),
     remove: (id: string) =>
         apiRequest<void>(`/reviews/${id}`, { method: 'DELETE', auth: true }),
     myReviews: () =>
@@ -317,7 +396,10 @@ export const reviewApi = {
                 { auth: true },
             ),
         ),
-    all: () => apiRequest<Review[] | Paginated<Review>>('/admin/reviews', { auth: true }),
+    all: () =>
+        apiRequest<Review[] | Paginated<Review>>('/admin/reviews', {
+            auth: true,
+        }),
     moderateDelete: (id: string, reason: string) =>
         apiRequest<void>(`/admin/reviews/${id}`, {
             method: 'DELETE',
@@ -341,13 +423,23 @@ export const sellerApi = {
         phone: string;
         address: string;
         documents?: string[];
-    }) => apiRequest<SellerApplication>('/sellers/apply', { method: 'POST', body, auth: true }),
-    application: () =>
-        apiRequest<SellerApplication | null>('/sellers/application', { auth: true }),
-    applications: () =>
-        apiRequest<SellerApplication[] | Paginated<SellerApplication>>('/admin/sellers', {
+    }) =>
+        apiRequest<SellerApplication>('/sellers/apply', {
+            method: 'POST',
+            body,
             auth: true,
         }),
+    application: () =>
+        apiRequest<SellerApplication | null>('/sellers/application', {
+            auth: true,
+        }),
+    applications: () =>
+        apiRequest<SellerApplication[] | Paginated<SellerApplication>>(
+            '/admin/sellers',
+            {
+                auth: true,
+            },
+        ),
     approveApplication: (id: string) =>
         apiRequest<SellerApplication>(`/admin/sellers/${id}/approve`, {
             method: 'PATCH',
@@ -359,25 +451,30 @@ export const sellerApi = {
             body: { reason },
             auth: true,
         }),
+    /** GET /api/products/mine — seller's own listings in all statuses; seller comes from the JWT. */
     myProducts: (query: ProductQuery = {}) =>
         apiRequest<Product[] | Paginated<Product>>(
-            `/products${toQuery({ ...query, limit: query.limit ?? 100 })}`,
+            `/products/mine${toQuery({ limit: 100, ...query, seller: undefined })}`,
             { auth: true },
         ),
-    createProduct: (body: Record<string, unknown>) =>
+    uploadProductFile,
+    createProduct: (body: CreateProductPayload) =>
         apiRequest<Product>('/products', { method: 'POST', body, auth: true }),
     updateProduct: (id: string, body: Record<string, unknown>) =>
-        apiRequest<Product>(`/products/${id}`, { method: 'PATCH', body, auth: true }),
+        apiRequest<Product>(`/products/${id}`, {
+            method: 'PATCH',
+            body,
+            auth: true,
+        }),
     deleteProduct: (id: string) =>
         apiRequest<void>(`/products/${id}`, { method: 'DELETE', auth: true }),
 };
 
 export const adminApi = {
     users: () =>
-        apiRequest<Record<string, unknown>[] | Paginated<Record<string, unknown>>>(
-            '/admin/users',
-            { auth: true },
-        ),
+        apiRequest<
+            Record<string, unknown>[] | Paginated<Record<string, unknown>>
+        >('/admin/users', { auth: true }),
     updateRole: (id: string, role: string) =>
         apiRequest<Record<string, unknown>>(`/admin/users/${id}/role`, {
             method: 'PATCH',
@@ -417,5 +514,8 @@ export const adminApi = {
             auth: true,
         }),
     dashboard: (role: 'buyer' | 'seller' | 'admin') =>
-        apiRequest<Record<string, unknown>>(`/dashboard/${role}`, { auth: true }),
+        apiRequest<Record<string, unknown>>(
+            role === 'admin' ? '/admin/dashboard' : `/dashboard/${role}`,
+            { auth: true },
+        ),
 };

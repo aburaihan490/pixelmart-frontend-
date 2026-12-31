@@ -7,20 +7,23 @@ import { toast } from 'sonner';
 import { EmptyState, PageHeader, Pagination, StatusBadge } from '@/components/ui/Common';
 import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/components/providers/AuthProvider';
-import { sellerApi, unwrapList } from '@/lib/api';
-import type { Category, Product } from '@/lib/types';
+import { catalogApi, sellerApi, unwrapList } from '@/lib/api';
+import type { Category, Product, ProductStatus } from '@/lib/types';
 import { formatDate, formatPrice, getPopulated } from '@/lib/utils';
 
 export default function SellerProductsPage() {
     const { user } = useAuth();
     const [products, setProducts] = useState<Product[]>([]);
+    const [categories, setCategories] = useState<Category[]>([]);
     const [statusFilter, setStatusFilter] = useState('');
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
+    const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(true);
     const [editing, setEditing] = useState<Product | null>(null);
     const [editForm, setEditForm] = useState({
         name: '',
+        category: '',
         regularPrice: 0,
         discountPrice: '',
         shortDescription: '',
@@ -32,25 +35,39 @@ export default function SellerProductsPage() {
         if (!user) return;
         setLoading(true);
         try {
-            const data = await sellerApi.myProducts({ page, limit: 12, seller: user.id });
+            const data = await sellerApi.myProducts({
+                page,
+                limit: 12,
+                ...(statusFilter ? { status: statusFilter as ProductStatus } : {}),
+            });
             const result = unwrapList(data);
             setProducts(result.items);
             setTotalPages(result.meta.totalPages);
-        } catch {
+            setTotal(result.meta.total);
+        } catch (error) {
             setProducts([]);
+            toast.error(error instanceof Error ? error.message : 'Could not load your products');
         } finally {
             setLoading(false);
         }
-    }, [user, page]);
+    }, [user, page, statusFilter]);
 
     useEffect(() => {
         void Promise.resolve().then(load);
     }, [load]);
 
+    useEffect(() => {
+        catalogApi
+            .getCategories()
+            .then((data) => setCategories(Array.isArray(data) ? data : []))
+            .catch(() => setCategories([]));
+    }, []);
+
     const openEdit = (product: Product) => {
         setEditing(product);
         setEditForm({
             name: product.name,
+            category: getPopulated<Category>(product.category)?._id || '',
             regularPrice: product.regularPrice,
             discountPrice: product.discountPrice ? String(product.discountPrice) : '',
             shortDescription: product.shortDescription,
@@ -64,6 +81,7 @@ export default function SellerProductsPage() {
         try {
             await sellerApi.updateProduct(editing._id, {
                 name: editForm.name.trim(),
+                ...(editForm.category ? { category: editForm.category } : {}),
                 regularPrice: Number(editForm.regularPrice),
                 ...(editForm.discountPrice
                     ? { discountPrice: Number(editForm.discountPrice) }
@@ -92,10 +110,6 @@ export default function SellerProductsPage() {
         }
     };
 
-    const filtered = statusFilter
-        ? products.filter((p) => p.status === statusFilter)
-        : products;
-
     return (
         <div className="space-y-6">
             <PageHeader
@@ -106,16 +120,16 @@ export default function SellerProductsPage() {
             />
 
             <div className="flex flex-wrap items-center gap-3">
-                <select className="field-input !w-auto !py-2 !text-xs" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                <select className="field-input !w-auto !py-2 !text-xs" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
                     <option value="">All statuses</option>
                     {['approved', 'pending', 'rejected', 'archived'].map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <span className="text-xs text-muted">{filtered.length} product(s)</span>
+                <span className="text-xs text-muted">{total} product(s)</span>
             </div>
 
             {loading ? (
                 <div className="h-64 animate-pulse rounded-2xl bg-surface-soft" />
-            ) : filtered.length === 0 ? (
+            ) : products.length === 0 ? (
                 <EmptyState title="No products found" description="Add your first digital product to start selling." actionHref="/dashboard/seller/products/add" actionLabel="Add Product" />
             ) : (
                 <div className="table-wrap">
@@ -133,7 +147,7 @@ export default function SellerProductsPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {filtered.map((product) => {
+                            {products.map((product) => {
                                 const cat = getPopulated<Category>(product.category);
                                 return (
                                     <tr key={product._id}>
@@ -173,6 +187,19 @@ export default function SellerProductsPage() {
                     <div>
                         <label className="field-label">Product name</label>
                         <input className="field-input" value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))} />
+                    </div>
+                    <div>
+                        <label className="field-label">Category</label>
+                        <select
+                            className="field-input"
+                            value={editForm.category}
+                            onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))}
+                        >
+                            <option value="">Select a category</option>
+                            {categories.map((c) => (
+                                <option key={c._id} value={c._id}>{c.name}</option>
+                            ))}
+                        </select>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>

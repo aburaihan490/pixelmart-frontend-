@@ -8,7 +8,7 @@ import type { Category } from '@/lib/types';
 
 function AssetPreview() {
     return (
-        <div className="relative mx-auto h-[360px] w-full max-w-[520px] sm:h-[400px]">
+        <div className="relative mx-auto h-90 w-full max-w-130 sm:h-100">
             <div className="absolute left-2 top-6 w-[62%] rounded-2xl border border-line bg-white p-3 shadow-xl asset-tilt-a">
                 <div className="mb-2.5 flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-rose-400" />
@@ -16,7 +16,7 @@ function AssetPreview() {
                     <span className="h-2 w-2 rounded-full bg-emerald-400" />
                     <span className="ml-2 h-2 w-20 rounded-full bg-surface-soft" />
                 </div>
-                <div className="h-24 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-orange-400 p-3 text-white">
+                <div className="h-24 rounded-xl bg-linear-to-br from-indigo-500 via-violet-500 to-orange-400 p-3 text-white">
                     <p className="text-[9px] font-bold uppercase tracking-widest opacity-80">
                         Website Template
                     </p>

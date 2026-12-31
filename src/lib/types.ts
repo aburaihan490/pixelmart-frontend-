@@ -131,6 +131,8 @@ export interface SellerApplication {
     documents?: string[];
     status: 'pending' | 'approved' | 'rejected';
     rejectionReason?: string;
+    reviewedBy?: string | AuthUser;
+    reviewedAt?: string;
     createdAt: string;
 }
 
@@ -151,6 +153,21 @@ export interface ApiEnvelope<T> {
     success: boolean;
     message: string;
     data?: T;
+}
+
+export interface CreateProductPayload {
+    name: string;
+    category: string;
+    shortDescription: string;
+    description: string;
+    thumbnail: string;
+    previewImages?: string[];
+    fileKey: string;
+    fileType: string;
+    fileSize: number;
+    regularPrice: number;
+    discountPrice?: number;
+    tags?: string[];
 }
 
 export interface ProductQuery {

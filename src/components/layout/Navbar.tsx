@@ -36,7 +36,10 @@ export function Navbar() {
             <div className="container-page flex h-[74px] items-center justify-between gap-4">
                 <Logo />
 
-                <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+                <nav
+                    className="hidden items-center gap-1 md:flex"
+                    aria-label="Main navigation"
+                >
                     {links.map((link) => (
                         <Link
                             key={link.href}
@@ -93,10 +96,16 @@ export function Navbar() {
                         </>
                     ) : (
                         <>
-                            <Link href="/login" className="btn btn-ghost btn-sm">
+                            <Link
+                                href="/login"
+                                className="btn btn-ghost btn-sm"
+                            >
                                 Login
                             </Link>
-                            <Link href="/register" className="btn btn-primary btn-sm">
+                            <Link
+                                href="/register"
+                                className="btn btn-primary btn-sm"
+                            >
                                 Register
                             </Link>
                         </>
@@ -105,7 +114,7 @@ export function Navbar() {
 
                 <button
                     type="button"
-                    className="btn btn-ghost btn-sm !p-2 md:hidden"
+                    className="btn btn-ghost btn-sm p-2! flex! md:hidden!"
                     onClick={() => setMobileOpen((v) => !v)}
                     aria-label="Toggle menu"
                 >

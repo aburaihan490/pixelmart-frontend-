@@ -1,4 +1,4 @@
-import { adminApi, catalogApi, orderApi, reviewApi, unwrapList } from './api';
+import { adminApi, orderApi, reviewApi, sellerApi, unwrapList } from './api';
 import type { Order, Product, Review } from './types';
 import { effectivePrice } from './utils';
 
@@ -73,10 +73,9 @@ export interface SellerOverview {
 }
 
 export async function getSellerOverview(userId: string): Promise<SellerOverview> {
-    const productsResult = await catalogApi.getProducts({
-        seller: userId,
-        limit: 100,
-    });
+    // Public /products?seller=... is approved-only; /products/mine (authenticated)
+    // returns all of the seller's own statuses including pending and rejected.
+    const productsResult = await sellerApi.myProducts({ limit: 100 });
     const products = unwrapList(productsResult).items;
     const orderItems = await getSellerPaidOrderItems(userId);
 

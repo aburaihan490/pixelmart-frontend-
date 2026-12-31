@@ -109,7 +109,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         [user, token, loading, isPending, loadBackendSession, logout],
     );
 
-    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+    return (
+        <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+    );
 }
 
 export function useAuth(): AuthContextValue {
